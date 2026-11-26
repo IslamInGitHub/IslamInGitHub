@@ -1,0 +1,70 @@
+:root {
+  --bg: #f6f2ea;
+  --surface: #ffffff;
+  --ink: #1d2a2e;
+  --muted: #5f6f73;
+  --line: #e3ddd1;
+  --primary: #0f5c5a;
+  --primary-ink: #ffffff;
+  --accent: #c8963e;
+  --user: #e7f0ef;
+  --agent: #fbf6ec;
+  --danger: #b3412e;
+  --radius: 16px;
+  font-family: "IBM Plex Sans Arabic", system-ui, -apple-system, "Segoe UI", sans-serif;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #111a1c; --surface: #182427; --ink: #e9efee; --muted: #9db0b2; --line: #2a3a3d;
+    --primary: #3fb5a8; --primary-ink: #08201e; --accent: #e0b25e; --user: #1f3437; --agent: #2a2a22;
+    color-scheme: dark;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); min-height: 100vh; }
+
+.top { display: flex; justify-content: space-between; align-items: center; padding: 16px 24px; border-bottom: 1px solid var(--line); background: var(--surface); }
+.brand { display: flex; gap: 12px; align-items: center; }
+.logo { width: 40px; height: 40px; border-radius: 12px; background: var(--primary); color: var(--primary-ink); display: grid; place-items: center; font-weight: 600; font-size: 22px; }
+.brand-name { font-weight: 600; font-size: 18px; }
+.brand-sub { color: var(--muted); font-size: 13px; }
+.lang { display: flex; border: 1px solid var(--line); border-radius: 999px; overflow: hidden; }
+.lang button { border: 0; background: transparent; color: var(--ink); padding: 8px 14px; font: inherit; cursor: pointer; }
+.lang button.active { background: var(--primary); color: var(--primary-ink); }
+
+.layout { display: grid; grid-template-columns: 1fr 320px; gap: 24px; max-width: 1100px; margin: 0 auto; padding: 24px; }
+@media (max-width: 820px) { .layout { grid-template-columns: 1fr; padding: 16px; } }
+
+.talk { display: flex; flex-direction: column; align-items: center; gap: 16px; }
+.orb { position: relative; width: 132px; height: 132px; border-radius: 50%; border: 0; cursor: pointer; color: var(--primary-ink);
+  background: radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--primary) 70%, white), var(--primary)); box-shadow: 0 10px 30px color-mix(in srgb, var(--primary) 35%, transparent); transition: transform .15s; }
+.orb:hover { transform: scale(1.03); }
+.orb .ring { position: absolute; inset: -10px; border-radius: 50%; border: 2px solid var(--accent); opacity: 0; }
+.orb.listening .ring { opacity: 1; animation: pulse 1.6s ease-out infinite; }
+.orb.speaking { background: radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--accent) 70%, white), var(--accent)); }
+.orb.speaking .ring { opacity: 1; border-color: var(--primary); animation: pulse .9s ease-out infinite; }
+.orb.connecting { opacity: .7; }
+@keyframes pulse { from { transform: scale(1); opacity: .9; } to { transform: scale(1.25); opacity: 0; } }
+
+.status { color: var(--muted); min-height: 1.4em; }
+.status.error { color: var(--danger); }
+
+.chips { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+.chips span { background: var(--surface); border: 1px solid var(--line); border-radius: 999px; padding: 6px 12px; font-size: 13px; color: var(--muted); }
+
+.transcript { width: 100%; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px; min-height: 280px; max-height: 52vh; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; }
+.transcript .empty { color: var(--muted); text-align: center; margin: auto; }
+.msg { max-width: 85%; padding: 10px 14px; border-radius: 14px; line-height: 1.6; unicode-bidi: plaintext; }
+.msg.user { background: var(--user); align-self: flex-start; }
+.msg.agent { background: var(--agent); align-self: flex-end; border: 1px solid var(--line); }
+.msg small { display: block; color: var(--muted); font-size: 11px; margin-bottom: 2px; }
+
+.activity { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px; align-self: start; }
+.activity h2 { font-size: 16px; margin: 0 0 4px; }
+.activity .hint { color: var(--muted); font-size: 13px; margin: 0 0 12px; }
+.log { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 8px; font-size: 13px; }
+.log li { border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; direction: ltr; text-align: left; }
+.log code { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 12px; white-space: pre-wrap; word-break: break-word; color: var(--muted); }
+.log .name { font-weight: 600; color: var(--primary); }
+.log .fail .name { color: var(--danger); }

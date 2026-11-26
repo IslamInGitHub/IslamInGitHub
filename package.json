@@ -1,0 +1,12 @@
+{
+  "name": "rafiq-hr-voice-assistant",
+  "version": "0.1.0",
+  "description": "Bilingual (Arabic/English) two-way voice assistant for HR self-service, built on ElevenLabs Agents. Phase 1: voice UI + mock HR data.",
+  "type": "module",
+  "private": true,
+  "engines": { "node": ">=18" },
+  "scripts": {
+    "start": "node server/server.js",
+    "test": "node --test test/*.test.js"
+  }
+}

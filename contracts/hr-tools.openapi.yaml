@@ -1,0 +1,244 @@
+openapi: 3.0.3
+info:
+  title: Rafiq HR Tool Gateway
+  version: 0.1.0
+  description: |
+    The contract between the voice agent and HR data. This is the Phase 2 integration seam.
+
+    - Phase 1: the browser answers each ElevenLabs client tool by calling these endpoints,
+      served by server/server.js with mock data (server/adapters/mock.js).
+    - Phase 2: the same endpoints are served from real SAP HCM data through Neptune DXP
+      (server/adapters/neptune.js), and the ElevenLabs tools switch from "client" to
+      "webhook" type pointing at this gateway. Tool names and parameters stay the same.
+
+    Identity: the employee is ALWAYS taken from the authenticated session/token, never
+    from tool parameters or anything the caller says.
+
+    Every response is wrapped: { "ok": true, "data": {...} } or
+    { "ok": false, "error": { "code": "...", "message": "..." } }.
+servers:
+  - url: http://localhost:3000/api/hr/tools
+    description: Phase 1 local mock gateway
+security:
+  - bearerAuth: []
+paths:
+  /get_employee_profile:
+    post:
+      summary: Signed-in employee's profile
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [lang]
+              properties:
+                lang: { type: string, enum: [ar, en] }
+      responses:
+        "200":
+          description: Profile
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Ok"
+                  - type: object
+                    properties:
+                      data:
+                        type: object
+                        properties:
+                          employee_id: { type: string, example: E1001 }
+                          name: { type: string }
+                          job_title: { type: string }
+                          department: { type: string }
+                          manager: { type: string }
+                          hire_date: { type: string, format: date }
+  /get_leave_balance:
+    post:
+      summary: Remaining leave days
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [leave_type]
+              properties:
+                leave_type: { type: string, enum: [annual, sick, emergency, all] }
+      responses:
+        "200":
+          description: Balances in days
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Ok"
+                  - type: object
+                    properties:
+                      data:
+                        type: object
+                        properties:
+                          unit: { type: string, example: days }
+                          as_of: { type: string, format: date }
+                          balances:
+                            type: object
+                            additionalProperties: { type: number }
+                            example: { annual: 22, sick: 15, emergency: 3 }
+  /submit_leave_request:
+    post:
+      summary: Create a leave request (agent must confirm with the employee first)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [leave_type, start_date, end_date]
+              properties:
+                leave_type: { type: string, enum: [annual, sick, emergency] }
+                start_date: { type: string, format: date }
+                end_date: { type: string, format: date }
+                reason: { type: string }
+      responses:
+        "200":
+          description: Request created
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Ok"
+                  - type: object
+                    properties:
+                      data:
+                        type: object
+                        properties:
+                          request_id: { type: string, example: LV-30001 }
+                          status: { type: string, example: pending_approval }
+                          days: { type: integer }
+                          approver: { type: string }
+        "400": { $ref: "#/components/responses/Error" }
+  /get_latest_payslip:
+    post:
+      summary: Payslip summary for a month
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [period]
+              properties:
+                period: { type: string, description: "YYYY-MM or 'latest'" }
+      responses:
+        "200":
+          description: Payslip
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Ok"
+                  - type: object
+                    properties:
+                      data:
+                        type: object
+                        properties:
+                          period: { type: string, example: "2026-10" }
+                          gross: { type: number }
+                          deductions: { type: number }
+                          net: { type: number }
+                          currency: { type: string, example: AED }
+                          pay_date: { type: string, format: date }
+        "404": { $ref: "#/components/responses/Error" }
+  /request_hr_letter:
+    post:
+      summary: Request an HR letter (agent must confirm first)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [letter_type, addressed_to, lang]
+              properties:
+                letter_type: { type: string, enum: [salary_certificate, experience_letter, noc] }
+                addressed_to: { type: string }
+                lang: { type: string, enum: [ar, en] }
+      responses:
+        "200":
+          description: Letter requested
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Ok"
+                  - type: object
+                    properties:
+                      data:
+                        type: object
+                        properties:
+                          request_id: { type: string, example: HL-30002 }
+                          status: { type: string, example: in_progress }
+                          expected_ready_in_working_days: { type: integer }
+  /get_request_status:
+    post:
+      summary: Status of the employee's HR requests
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [request_id]
+              properties:
+                request_id: { type: string, description: "A request number, or 'all'" }
+      responses:
+        "200":
+          description: Requests
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Ok"
+                  - type: object
+                    properties:
+                      data:
+                        type: object
+                        properties:
+                          requests:
+                            type: array
+                            items:
+                              type: object
+                              properties:
+                                request_id: { type: string }
+                                type: { type: string, enum: [leave, hr_letter] }
+                                subtype: { type: string }
+                                status: { type: string, enum: [pending_approval, in_progress, approved, rejected, completed] }
+                                submitted_on: { type: string, format: date }
+                                details: { type: string }
+        "404": { $ref: "#/components/responses/Error" }
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      description: Phase 2. Token identifies the employee (from Neptune / SSO). Phase 1 uses a fixed demo employee.
+  schemas:
+    Ok:
+      type: object
+      properties:
+        ok: { type: boolean, example: true }
+    Error:
+      type: object
+      properties:
+        ok: { type: boolean, example: false }
+        error:
+          type: object
+          properties:
+            code: { type: string, example: INSUFFICIENT_BALANCE }
+            message: { type: string }
+  responses:
+    Error:
+      description: Business or validation error
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }

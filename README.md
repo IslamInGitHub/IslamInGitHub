@@ -1,0 +1,68 @@
+# Rafiq (رفيق): Arabic/English HR voice assistant
+
+A two-way voice assistant for employee HR self-service. Employees talk in Arabic or English and hear spoken replies. Built on **ElevenLabs Agents** (speech-to-text, LLM and text-to-speech), with a simple web interface.
+
+**Phase 1 (this repo now):** working voice agent + web UI + HR data on mock data.
+**Phase 2 (next):** real HR data from SAP through Neptune DXP. See [docs/phase2-neptune-integration.md](docs/phase2-neptune-integration.md).
+
+## In plain words
+
+- You press the round button and speak.
+- ElevenLabs turns your speech into text, the AI decides what to say, and ElevenLabs speaks the answer back.
+- When the AI needs HR facts (leave days, salary, requests), it asks our small server. Today the server answers from **sample data**. In Phase 2 the same server will ask Neptune/SAP instead. Nothing else changes.
+
+## Run it (5 minutes)
+
+Needs [Node.js 18+](https://nodejs.org). No other installs.
+
+```bash
+npm start
+# open http://localhost:3000 in Chrome or Edge, allow the microphone, press the button
+```
+
+Try saying: "كم رصيد إجازتي السنوية؟" or "I need a salary certificate for my bank".
+
+Run the server checks: `npm test`
+
+## What can it do (mock data)
+
+| Ask | Tool the agent calls |
+|---|---|
+| My profile / who is my manager | `get_employee_profile` |
+| Leave balance | `get_leave_balance` |
+| Apply for leave (it confirms first) | `submit_leave_request` |
+| Last salary / payslip | `get_latest_payslip` |
+| Salary certificate, experience letter, NOC (confirms first) | `request_hr_letter` |
+| Status of my requests | `get_request_status` |
+
+Demo employee: Ahmed Al Mansoori (E1001), 22 annual leave days, net salary 26,600 AED.
+
+## Project layout
+
+```
+web/                    Web interface (mic button, live transcript, AR/EN, HR activity panel)
+  vendor/               ElevenLabs browser SDK, bundled locally (no CDN needed)
+server/server.js        Serves the page + HR tool gateway  POST /api/hr/tools/<tool>
+server/adapters/        mock.js (Phase 1)  |  neptune.js (Phase 2 placeholder)
+contracts/              hr-tools.openapi.yaml: the tool contract (the Phase 2 seam)
+agent/                  ElevenLabs agent settings and IDs
+docs/                   Phase 2 Neptune plan and MCP vs webhook recommendation
+test/                   Gateway tests
+```
+
+## Settings (optional environment variables)
+
+| Variable | Default | Purpose |
+|---|---|---|
+| `PORT` | 3000 | Web server port |
+| `ELEVENLABS_AGENT_ID` | the Phase 1 agent | Use another agent |
+| `ELEVENLABS_API_KEY` | empty | If set, the server issues signed URLs (needed once the agent is made private) |
+| `HR_ADAPTER` | `mock` | `neptune` in Phase 2 |
+| `DEMO_EMPLOYEE_ID` | `E1001` | Demo signed-in employee |
+
+## Notes
+
+- **Dialect:** the agent speaks Modern Standard Arabic with a light Gulf tone, using a Saudi "white dialect" voice. This is a guess; tell us the users' dialect and we can switch voice and wording.
+- **Security (Phase 1 is a demo):** the agent is public and the employee is fixed. Before real data: make the agent private (signed URLs), take identity from Neptune/SSO, and restrict origins. Details in the Phase 2 doc.
+- **Updating the SDK:** `web/vendor/elevenlabs-client-*.js` is `@elevenlabs/client` bundled with esbuild:
+  `echo 'export { Conversation } from "@elevenlabs/client";' > entry.js && npx esbuild entry.js --bundle --format=esm --minify --outfile=web/vendor/elevenlabs-client-<version>.js`

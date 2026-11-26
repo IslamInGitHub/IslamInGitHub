@@ -83,7 +83,7 @@ async function serveStatic(res, path) {
   if (!file.startsWith(WEB)) return send(res, 403, "Forbidden");
   try {
     const buf = await readFile(file);
-    send(res, 200, buf, { "Content-Type": MIME[extname(file)] || "application/octet-stream" });
+    send(res, 200, buf, { "Content-Type": MIME[extname(file)] || "application/octet-stream", "Cache-Control": "no-cache" });
   } catch {
     send(res, 404, "Not found");
   }

@@ -49,6 +49,8 @@ body { margin: 0; background: var(--bg); color: var(--ink); min-height: 100vh; }
 
 .status { color: var(--muted); min-height: 1.4em; }
 .status.error { color: var(--danger); }
+.detail { color: var(--muted); font-size: 12px; min-height: 1em; max-width: 520px; text-align: center; margin-top: -10px; }
+.orb:disabled { cursor: wait; }
 
 .chips { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
 .chips span { background: var(--surface); border: 1px solid var(--line); border-radius: 999px; padding: 6px 12px; font-size: 13px; color: var(--muted); }

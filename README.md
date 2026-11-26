@@ -62,7 +62,8 @@ test/                   Gateway tests
 
 ## Notes
 
-- **Dialect:** the agent speaks Modern Standard Arabic with a light Gulf tone, using a Saudi "white dialect" voice. This is a guess; tell us the users' dialect and we can switch voice and wording.
+- **Dialect:** the agent starts in clear Modern Standard Arabic and lightly mirrors the caller's dialect (Egyptian, Gulf, Levantine). The voice is a Saudi "white dialect" voice; it can be swapped for another Arabic voice.
+- **Troubleshooting the mic button:** the small grey line under the button shows the exact error. The app tries WebRTC first and falls back to a websocket if the network blocks WebRTC. The free ElevenLabs plan has 10,000 credits a month (about 10 minutes of talk); when they run out every call fails.
 - **Security (Phase 1 is a demo):** the agent is public and the employee is fixed. Before real data: make the agent private (signed URLs), take identity from Neptune/SSO, and restrict origins. Details in the Phase 2 doc.
 - **Updating the SDK:** `web/vendor/elevenlabs-client-*.js` is `@elevenlabs/client` bundled with esbuild:
   `echo 'export { Conversation } from "@elevenlabs/client";' > entry.js && npx esbuild entry.js --bundle --format=esm --minify --outfile=web/vendor/elevenlabs-client-<version>.js`

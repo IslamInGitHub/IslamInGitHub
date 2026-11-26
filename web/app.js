@@ -11,6 +11,7 @@ const TEXT = {
     error: "تعذّر الاتصال. حاول مرة أخرى.", empty: "ستظهر المحادثة هنا.",
     activity: "نشاط الموارد البشرية", activityHint: "طلبات البيانات التي يرسلها المساعد (بيانات تجريبية).",
     you: "أنت", agent: "رفيق",
+    noMic: "لم يتم العثور على ميكروفون.", quota: "انتهى رصيد ElevenLabs لهذا الشهر.", busy: "عدد المحادثات المفتوحة كبير، حاول بعد قليل.",
     chips: ["كم رصيد إجازتي السنوية؟", "أبغى أقدّم إجازة", "كم راتبي الشهر الماضي؟", "أحتاج شهادة راتب", "وين وصل طلبي؟"],
   },
   en: {
@@ -20,6 +21,7 @@ const TEXT = {
     error: "Could not connect. Please try again.", empty: "The conversation will appear here.",
     activity: "HR activity", activityHint: "Data requests the assistant makes (mock data).",
     you: "You", agent: "Rafiq",
+    noMic: "No microphone was found.", quota: "The ElevenLabs credit for this month has run out.", busy: "Too many open conversations, try again shortly.",
     chips: ["What's my annual leave balance?", "I want to apply for leave", "What was my last salary?", "I need a salary certificate", "Status of my requests?"],
   },
 };
@@ -30,6 +32,7 @@ const HR_TOOLS = [
 ];
 
 const $ = (id) => document.getElementById(id);
+const detailEl = $("detail");
 const micBtn = $("mic"), statusEl = $("status"), transcriptEl = $("transcript"), logEl = $("log"), chipsEl = $("chips");
 
 let lang = "ar";
@@ -105,56 +108,142 @@ function buildClientTools() {
   return tools;
 }
 
+// Connection state machine. Only one session can exist at a time, and the button
+// is ignored while a session is starting or stopping (double presses used to open
+// a second session on top of the first).
+let phase = "idle"; // idle | starting | live | stopping
+
+function showDetail(text) {
+  detailEl.textContent = text || "";
+}
+
+async function checkMicrophone() {
+  // Ask for the mic once, then release it right away so the SDK can open its own stream.
+  const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
+  stream.getTracks().forEach((track) => track.stop());
+}
+
+async function openSession(connectionType) {
+  const res = await fetch("/api/session", { cache: "no-store" });
+  if (!res.ok) throw new Error(`Session endpoint returned ${res.status}`);
+  const session = await res.json();
+  const auth = session.signedUrl
+    ? { signedUrl: session.signedUrl } // signed URLs only work over websocket
+    : { agentId: session.agentId, connectionType };
+
+  return Conversation.startSession({
+    ...auth,
+    overrides: { agent: { language: lang } },
+    clientTools: buildClientTools(),
+    onConnect: () => {
+      phase = "live";
+      setOrb("listening");
+      setStatus("listening");
+      showDetail("");
+    },
+    onDisconnect: (details) => {
+      conversation = null;
+      phase = "idle";
+      setOrb(null);
+      if (details?.reason === "error") {
+        setStatus("error", true);
+        showDetail(details.message);
+      } else {
+        setStatus("ended");
+      }
+    },
+    // The SDK also reports non-fatal problems here while the call keeps running.
+    // Show them as a small note instead of claiming the connection failed.
+    onError: (message) => {
+      console.warn("[elevenlabs]", message);
+      if (phase === "live") showDetail(message);
+    },
+    // Strip voice-style tags such as [happy] that the expressive voice model adds.
+    onMessage: ({ role, source, message }) =>
+      addMessage(role || (source === "ai" ? "agent" : "user"), String(message).replace(/\[[a-z _-]+\]\s*/gi, "")),
+    onModeChange: ({ mode }) => {
+      if (phase !== "live") return;
+      setOrb(mode === "speaking" ? "speaking" : "listening");
+      setStatus(mode === "speaking" ? "speaking" : "listening");
+    },
+  });
+}
+
 async function start() {
-  setStatus("connecting");
+  if (phase !== "idle") return;
+  phase = "starting";
+  micBtn.disabled = true;
   setOrb("connecting");
+  setStatus("connecting");
+  showDetail("");
+
   try {
-    await navigator.mediaDevices.getUserMedia({ audio: true });
-  } catch {
-    setOrb(null);
-    return setStatus("micDenied", true);
-  }
-  try {
-    const session = await (await fetch("/api/session")).json();
-    const auth = session.signedUrl ? { signedUrl: session.signedUrl } : { agentId: session.agentId };
-    conversation = await Conversation.startSession({
-      ...auth,
-      overrides: { agent: { language: lang } },
-      clientTools: buildClientTools(),
-      onConnect: () => { setStatus("listening"); setOrb("listening"); },
-      onDisconnect: () => { conversation = null; setOrb(null); setStatus("ended"); },
-      onError: (message) => { console.error(message); setStatus("error", true); },
-      onMessage: ({ role, source, message }) => addMessage(role || (source === "ai" ? "agent" : "user"), message),
-      onModeChange: ({ mode }) => {
-        if (!conversation) return;
-        setOrb(mode === "speaking" ? "speaking" : "listening");
-        setStatus(mode === "speaking" ? "speaking" : "listening");
-      },
-    });
-    setOrb("listening");
+    await checkMicrophone();
   } catch (err) {
-    console.error(err);
-    conversation = null;
+    phase = "idle";
+    micBtn.disabled = false;
+    setOrb(null);
+    setStatus("micDenied", true);
+    return showDetail(err?.name === "NotFoundError" ? t("noMic") : "");
+  }
+
+  // WebRTC gives the best audio, but some office networks and VPNs block it.
+  // If it fails, retry once over a plain websocket, which works almost everywhere.
+  let lastErr;
+  for (const type of ["webrtc", "websocket"]) {
+    try {
+      conversation = await openSession(type);
+      phase = "live";
+      setOrb("listening");
+      setStatus("listening");
+      break;
+    } catch (err) {
+      lastErr = err;
+      console.warn(`[elevenlabs] ${type} connection failed`, err);
+    }
+  }
+
+  micBtn.disabled = false;
+  if (!conversation) {
+    phase = "idle";
     setOrb(null);
     setStatus("error", true);
+    showDetail(friendlyError(lastErr));
   }
 }
 
 async function stop() {
+  if (phase !== "live") return;
+  phase = "stopping";
+  micBtn.disabled = true;
   const c = conversation;
   conversation = null;
-  await c?.endSession();
+  try {
+    await c?.endSession();
+  } catch (err) {
+    console.warn("[elevenlabs] endSession failed", err);
+  }
+  phase = "idle";
+  micBtn.disabled = false;
   setOrb(null);
   setStatus("ended");
 }
 
-micBtn.addEventListener("click", () => (conversation ? stop() : start()));
+function friendlyError(err) {
+  const msg = String(err?.message || err || "");
+  if (/quota|credit|limit/i.test(msg)) return t("quota");
+  if (/concurren/i.test(msg)) return t("busy");
+  return msg;
+}
+
+micBtn.addEventListener("click", () => (phase === "live" ? stop() : start()));
 document.querySelectorAll(".lang button").forEach((b) =>
   b.addEventListener("click", async () => {
-    if (b.dataset.lang === lang) return;
-    if (conversation) await stop();
+    if (b.dataset.lang === lang || phase === "starting" || phase === "stopping") return;
+    if (phase === "live") await stop();
     applyLanguage(b.dataset.lang);
   }),
 );
+window.addEventListener("pagehide", () => { conversation?.endSession(); });
 
 applyLanguage("ar");

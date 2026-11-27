@@ -5,8 +5,9 @@
 | Agent ID | `agent_1501m8c4sthxf5ma8h1c1rda5cyq` |
 | Default language | Arabic (`ar`), English preset (`en`) with its own greeting |
 | Language switching | Built-in language detection tool, can switch any time |
-| LLM | `gemini-3.5-flash`, temperature 0 |
-| Voice | "Fahad - Saudi Professional & Warm" (`YCN2uLvOoKxKJtRmeub3`), TTS `eleven_v4_turbo` |
+| LLM | Custom LLM (Neptune serverscript, model `neptune-voice-agent`), backups `claude-sonnet-4-6` then `gemini-3.5-flash-lite` |
+| Voice | "Fahad - Saudi Professional & Warm" (`YCN2uLvOoKxKJtRmeub3`), TTS `eleven_flash_v2_5` (low latency), speed 1.05 |
+| Turn-taking | eagerness `eager`, speculative turns on, 1.5 s soft-timeout fillers ("لحظة…") |
 | Timezone | Asia/Dubai |
 | Client overrides allowed | `language`, `first_message` (the web UI picks the start language) |
 | Auth | Public (Phase 1 demo). Make private before real data. |
@@ -33,6 +34,6 @@ Parameters for each tool match `contracts/hr-tools.openapi.yaml`.
 
 ## System prompt (summary)
 
-Rafiq is a bilingual HR self-service assistant for a government-style organisation. Arabic by default (clear MSA, lightly mirroring the caller's dialect), switches to English when the employee does. Short spoken replies, no lists. Always uses tools for HR facts, never invents numbers. Confirms before creating anything. Never asks for or accepts an employee ID by voice (identity comes from the session). Only the signed-in employee's own data. Offers a human HR officer for complaints or complex issues.
+Rafiq is a bilingual HR self-service assistant for a government-style organisation. Arabic by default with Gulf phrasing (هلا، أبشر، زين، تبغى), switches to English when the employee does. One or two short sentences per reply, one question at a time, no lists. Says a short filler ("لحظة أشيك لك.") before HR lookups. Always uses tools for HR facts, never invents numbers. Confirms before creating anything. Never asks for or accepts an employee ID by voice (identity comes from the session). Only the signed-in employee's own data. Offers a human HR officer for complaints or complex issues.
 
 The full prompt lives in the ElevenLabs dashboard (Agents → Rafiq HR Assistant).

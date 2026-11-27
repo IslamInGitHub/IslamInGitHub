@@ -25,6 +25,21 @@
   </header>
 
   <main class="layout">
+    <aside class="exchange" aria-label="Exchange">
+      <div class="exchange-head">
+        <h2 data-i18n="exchangeTitle">مسار المحادثة</h2>
+        <button type="button" id="clearLog" class="link" data-i18n="clear">مسح</button>
+      </div>
+      <div class="actors">
+        <div class="actor emp"><span class="dot"></span><b data-i18n="actorEmp">الموظف</b><small data-i18n="actorEmpSub">صوت</small></div>
+        <span class="wire" aria-hidden="true"></span>
+        <div class="actor raf"><span class="dot" id="rafDot"></span><b data-i18n="actorRaf">رفيق</b><small id="rafSub">ElevenLabs</small></div>
+        <span class="wire" aria-hidden="true"></span>
+        <div class="actor hr"><span class="dot on"></span><b data-i18n="actorHr">نظام الموارد البشرية</b><small id="hrSub">mock</small></div>
+      </div>
+      <ol id="flow" class="flow"><li class="flow-empty" data-i18n="flowEmpty">ابدأ محادثة لترى كيف يتبادل رفيق ونظام الموارد البشرية الرسائل.</li></ol>
+    </aside>
+
     <section class="talk">
       <button id="mic" class="orb" type="button" aria-pressed="false">
         <span class="ring"></span>
@@ -40,11 +55,6 @@
       </div>
     </section>
 
-    <aside class="activity">
-      <h2 data-i18n="activity">نشاط الموارد البشرية</h2>
-      <p class="hint" data-i18n="activityHint">طلبات البيانات التي يرسلها المساعد (بيانات تجريبية).</p>
-      <ol id="log" class="log"></ol>
-    </aside>
   </main>
 
   <script type="module" src="app.js"></script>

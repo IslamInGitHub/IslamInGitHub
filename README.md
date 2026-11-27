@@ -24,6 +24,17 @@ Try saying: "كم رصيد إجازتي السنوية؟" or "I need a salary ce
 
 Run the server checks: `npm test`
 
+The page has two sides: on the **left**, the conversation flow shows every hop between the employee, Rafiq (the ElevenLabs voice agent) and the HR system, including the exact data Rafiq asks for and what comes back. On the **right**, you talk and see the chat.
+
+## Share it on the internet (temporary public link)
+
+1. Double-click **`share-public.bat`** in this folder. The first time, it installs Cloudflare's free tunnel tool, then asks you to run it again.
+2. Choose an access code when asked (for example `rafiq2026`).
+3. A link ending in `.trycloudflare.com` appears. Send it with the access code. Visitors type any user name, and the access code as the password.
+4. To stop sharing, close both windows. The link only works while your computer is on and the windows are open, and you get a new link each time.
+
+Every visitor's conversation uses your ElevenLabs credits, so share the code only with people you trust.
+
 ## What can it do (mock data)
 
 | Ask | Tool the agent calls |

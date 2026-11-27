@@ -6,6 +6,7 @@
 // Run: node server/server.js   (Node 18+)
 
 import http from "node:http";
+import crypto from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { extname, join, normalize } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -17,6 +18,9 @@ const WEB = join(ROOT, "web");
 const PORT = Number(process.env.PORT || 3000);
 const AGENT_ID = process.env.ELEVENLABS_AGENT_ID || "agent_1501m8c4sthxf5ma8h1c1rda5cyq";
 const API_KEY = process.env.ELEVENLABS_API_KEY || "";
+// Optional access code. When set (for example before sharing a public link), the browser
+// asks for it once. Any user name works; the password must equal ACCESS_CODE.
+const ACCESS_CODE = process.env.ACCESS_CODE || "";
 const adapter = process.env.HR_ADAPTER === "neptune" ? neptuneAdapter : mockAdapter;
 
 // Tool name (as configured on the ElevenLabs agent) -> adapter function.
@@ -89,8 +93,21 @@ async function serveStatic(res, path) {
   }
 }
 
+function isAuthorized(req) {
+  if (!ACCESS_CODE) return true;
+  const header = req.headers.authorization || "";
+  if (!header.startsWith("Basic ")) return false;
+  const decoded = Buffer.from(header.slice(6), "base64").toString("utf8");
+  const password = decoded.slice(decoded.indexOf(":") + 1);
+  const a = Buffer.from(password), b = Buffer.from(ACCESS_CODE);
+  return a.length === b.length && crypto.timingSafeEqual(a, b);
+}
+
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, "http://localhost");
+  if (!isAuthorized(req)) {
+    return send(res, 401, "Access code required", { "WWW-Authenticate": 'Basic realm="Rafiq HR (any name, password = access code)", charset="UTF-8"' });
+  }
   try {
     const m = url.pathname.match(/^\/api\/hr\/tools\/([a-z_]+)$/);
     if (m && req.method === "POST") return await handleTool(req, res, m[1]);
@@ -105,4 +122,5 @@ const server = http.createServer(async (req, res) => {
 
 server.listen(PORT, () => {
   console.log(`Rafiq HR assistant running on http://localhost:${PORT}  (HR adapter: ${adapter.name})`);
+  console.log(ACCESS_CODE ? "Access code is ON: visitors must enter it." : "No access code set (fine for local use; set one before sharing publicly).");
 });

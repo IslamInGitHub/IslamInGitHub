@@ -57,3 +57,18 @@ test("serves the web page", async () => {
   assert.equal(r.status, 200);
   assert.match(await r.text(), /رفيق/);
 });
+
+test("access code protects the app when set", async () => {
+  const port = 3912;
+  const p2 = spawn(process.execPath, ["server/server.js"], { env: { ...process.env, PORT: String(port), ACCESS_CODE: "s3cret" }, stdio: "pipe" });
+  await new Promise((resolve) => p2.stdout.on("data", (d) => String(d).includes("running") && resolve()));
+  try {
+    assert.equal((await fetch(`http://localhost:${port}/`)).status, 401);
+    const bad = "Basic " + Buffer.from("x:wrong").toString("base64");
+    assert.equal((await fetch(`http://localhost:${port}/`, { headers: { Authorization: bad } })).status, 401);
+    const good = "Basic " + Buffer.from("anyone:s3cret").toString("base64");
+    assert.equal((await fetch(`http://localhost:${port}/`, { headers: { Authorization: good } })).status, 200);
+  } finally {
+    p2.kill();
+  }
+});

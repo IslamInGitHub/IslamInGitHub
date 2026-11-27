@@ -163,7 +163,6 @@ $("clearLog").addEventListener("click", () => {
   flowEl.replaceChildren(Object.assign(document.createElement("li"), { className: "flow-empty", textContent: t("flowEmpty") }));
 });
 
-fetch("/api/health").then((r) => r.json()).then((h) => { $("hrSub").textContent = h.adapter === "mock" ? "mock data" : h.adapter; }).catch(() => {});
 
 // Each ElevenLabs "client tool" is answered by our own server's HR gateway.
 // Phase 2 swaps the server adapter (mock -> Neptune); this page does not change.
@@ -223,7 +222,6 @@ async function openSession(connectionType) {
     onConnect: () => {
       $("rafDot").classList.add("on");
       document.querySelector(".actor.emp .dot").classList.add("on");
-      $("rafSub").textContent = `ElevenLabs · ${session.signedUrl ? "websocket" : currentType}`;
       addStep("sys", "", "", "", `${t("connectedVia")} ${session.signedUrl ? "websocket" : currentType}`);
       phase = "live";
       setOrb("listening");
